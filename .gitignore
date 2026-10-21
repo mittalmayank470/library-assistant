@@ -1,0 +1,19 @@
+
+# Compiled Java files
+*.class
+
+# Build output
+out/
+target/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS files
+.idea/
+.DS_Store
+
+# Logs
+*.log

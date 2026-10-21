@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MUJ Library System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo-wrap">
+                    <!-- Elegant Minimal Open-Book Logo (Inline SVG) -->
+                    <svg class="brand-book-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H11v18H4.5A2.5 2.5 0 0 0 2 22.5z"></path>
+                        <path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H13v18h6.5A2.5 2.5 0 0 1 22 22.5z"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1 class="brand-title">MUJ Library System</h1>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <button type="button" class="nav-link active" data-screen="dashboard" id="navDashboard">
+                            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                            </svg>
+                            <div class="nav-text-col">
+                                <span class="nav-label">Dashboard</span>
+                                <span class="nav-sub">Issue &amp; Return</span>
+                            </div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-screen="books" id="navBooks">
+                            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            </svg>
+                            <div class="nav-text-col">
+                                <span class="nav-label">All Books</span>
+                                <span class="nav-sub">Library Catalog</span>
+                            </div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-screen="issued" id="navIssued">
+                            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                                <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                                <path d="m9 14 2 2 4-4"></path>
+                            </svg>
+                            <div class="nav-text-col">
+                                <span class="nav-label">Issued Books</span>
+                                <span class="nav-sub">Active Issues</span>
+                            </div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-screen="students" id="navStudents">
+                            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            <div class="nav-text-col">
+                                <span class="nav-label">Students</span>
+                                <span class="nav-sub">Student Information</span>
+                            </div>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Decorative Illustration & Quote Section -->
+            <div class="sidebar-quote-container">
+                <div class="decorative-book-illustration">
+                    <svg width="42" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                </div>
+                <p class="sidebar-quote">“Books Build Better Minds”</p>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <p class="footer-app-label">MUJ Library System &middot; v1.0</p>
+            </div>
+        </aside>
+
+        <!-- Mobile Topbar Header -->
+        <div class="mobile-topbar">
+            <div class="mobile-brand">
+                <svg class="mobile-book-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 4.5A2.5 2.5 0 0 1 4.5 2H11v18H4.5A2.5 2.5 0 0 0 2 22.5z"></path>
+                    <path d="M22 4.5A2.5 2.5 0 0 0 19.5 2H13v18h6.5A2.5 2.5 0 0 1 22 22.5z"></path>
+                </svg>
+                <span class="mobile-title">MUJ Library System</span>
+            </div>
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation">
+                ☰
+            </button>
+        </div>
+
+        <!-- Main Content Area -->
+        <main class="main-content" id="mainContent">
+            <!-- Global Notification Alert Banner -->
+            <div id="alertBox" class="alert hidden" role="alert">
+                <span id="alertIcon" class="alert-icon">ℹ️</span>
+                <span id="alertMessage" class="alert-message">System notification message</span>
+                <button id="alertCloseBtn" class="alert-close" type="button" aria-label="Close notification">&times;</button>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- SCREEN 1: Dashboard / Issue & Return (Default Home Screen)   -->
+            <!-- ============================================================= -->
+            <section class="screen-view active" id="screen-dashboard">
+                <header class="page-header header-banner">
+                    <div class="header-text-group">
+                        <h2 class="page-title">Library Operations</h2>
+                        <p class="page-subtitle">Manage book issues and returns with live tracking.</p>
+                    </div>
+                    <div class="page-actions">
+                        <div class="header-date-pill" id="currentDatePill">
+                            <svg class="pill-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <span id="currentDateText">Today</span>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="refreshDashboardBtn" title="Refresh metrics">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 4v6h-6"></path>
+                                <path d="M1 20v-6h6"></path>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                            <span>Refresh Metrics</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Summary Metrics Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon-wrap">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                            </svg>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Total Book Titles</span>
+                            <h3 class="stat-value" id="statTotalTitles">0</h3>
+                            <span class="stat-help">Unique catalog titles</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon-wrap">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                            </svg>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Total Book Copies</span>
+                            <h3 class="stat-value" id="statTotalCopies">0</h3>
+                            <span class="stat-help">Sum of all physical copies</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon-wrap">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Available Copies</span>
+                            <h3 class="stat-value" id="statAvailableCopies">0</h3>
+                            <span class="stat-help">Ready on shelf</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon-wrap">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        </div>
+                        <div class="stat-details">
+                            <span class="stat-label">Currently Issued</span>
+                            <h3 class="stat-value" id="statIssuedCopies">0</h3>
+                            <span class="stat-help">Active borrower loans</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Two Operations Sections: Issue Book & Return Book -->
+                <div class="operations-grid">
+                    <!-- Section A: Issue a Book -->
+                    <div class="card operation-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <div class="card-icon-badge">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="card-title">Issue a Book</h3>
+                                    <p class="card-subtitle">Lend a library book to an existing or new student</p>
+                                </div>
+                            </div>
+                            <span class="card-badge">Issue</span>
+                        </div>
+
+                        <form id="issueBookForm" class="standard-form" novalidate>
+                            <div class="form-group">
+                                <label for="issueStudentId">Student ID <span class="required">*</span></label>
+                                <input type="text" id="issueStudentId" placeholder="e.g., S-201 or 202401" required autocomplete="off">
+                                <small class="field-hint">Unique student identifier</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="issueStudentName">Student Name <span class="required">*</span></label>
+                                <input type="text" id="issueStudentName" placeholder="e.g., Priya Sharma" required autocomplete="off">
+                                <small class="field-hint">Reuses existing record or registers a new student</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="issueBookId">Book ID <span class="required">*</span></label>
+                                <input type="text" id="issueBookId" placeholder="e.g., 101 or B-101" required autocomplete="off">
+                                <small class="field-hint">Must match an available book in the catalog</small>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="issueDate">Issue Date <span class="required">*</span></label>
+                                    <input type="date" id="issueDate" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="issueExpectedReturnDate">Expected Return Date <span class="required">*</span></label>
+                                    <input type="date" id="issueExpectedReturnDate" required>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-block" id="btnIssueBook">
+                                    <span>Issue Book</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Section B: Return a Book -->
+                    <div class="card operation-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <div class="card-icon-badge">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="9 14 4 9 9 4"></polyline>
+                                        <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h3 class="card-title">Return a Book</h3>
+                                    <p class="card-subtitle">Check in a borrowed volume and restore available stock</p>
+                                </div>
+                            </div>
+                            <span class="card-badge">Return</span>
+                        </div>
+
+                        <form id="returnBookForm" class="standard-form" novalidate>
+                            <div class="form-group">
+                                <label for="returnStudentId">Student ID <span class="required">*</span></label>
+                                <input type="text" id="returnStudentId" placeholder="e.g., S-201" required autocomplete="off">
+                                <small class="field-hint">Student who currently holds the borrowed book</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="returnBookId">Book ID <span class="required">*</span></label>
+                                <input type="text" id="returnBookId" placeholder="e.g., 101" required autocomplete="off">
+                                <small class="field-hint">Book ID to return to library stock</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="returnDate">Return Date</label>
+                                <input type="date" id="returnDate">
+                                <small class="field-hint">Defaults to today's date if left blank</small>
+                            </div>
+
+                            <div class="operation-info-box">
+                                <p class="info-text">
+                                    <strong>Rules Enforced:</strong>
+                                    Returns require a matching active issue. Returning restores 1 available copy in the Java array without exceeding total copies.
+                                </p>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-secondary-action btn-block" id="btnReturnBook">
+                                    <span>Return Book</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- SCREEN 2: All Books (Complete Library Catalog)               -->
+            <!-- ============================================================= -->
+            <section class="screen-view" id="screen-books">
+                <header class="page-header header-banner">
+                    <div class="header-text-group">
+                        <h2 class="page-title">All Books</h2>
+                        <p class="page-subtitle">Complete collection of books stored in the Java in-memory catalog.</p>
+                    </div>
+                    <div class="page-actions">
+                        <button type="button" class="btn btn-primary" id="toggleAddBookCardBtn">
+                            <span id="toggleAddBookText">➕ Add New Book</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="refreshBooksBtn">
+                            <span>🔄 Refresh Catalog</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Collapsible / Dedicated Add Book Form Card -->
+                <div class="card add-book-collapsible hidden" id="addBookCard">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Add New Book to Catalog</h3>
+                            <p class="card-subtitle">Registers a new Book object in the fixed-size array</p>
+                        </div>
+                        <button type="button" class="close-card-btn" id="closeAddBookCardBtn" aria-label="Close form">&times;</button>
+                    </div>
+
+                    <form id="addBookForm" class="standard-form" novalidate>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="bookId">Book ID <span class="required">*</span></label>
+                                <input type="text" id="bookId" placeholder="e.g., 105 or B-105" required autocomplete="off">
+                                <small class="field-hint">Must be unique and non-negative</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bookTitle">Book Title <span class="required">*</span></label>
+                                <input type="text" id="bookTitle" placeholder="e.g., Head First Java" required autocomplete="off">
+                                <small class="field-hint">Full publication title</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bookAuthor">Author Name <span class="required">*</span></label>
+                                <input type="text" id="bookAuthor" placeholder="e.g., Kathy Sierra" required autocomplete="off">
+                                <small class="field-hint">Primary author</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="bookQuantity">Total Quantity <span class="required">*</span></label>
+                                <input type="number" id="bookQuantity" min="1" step="1" placeholder="e.g., 5" required>
+                                <small class="field-hint">Positive integer greater than zero</small>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <span>Add Book to Catalog</span>
+                            </button>
+                            <button type="reset" class="btn btn-outline" id="resetAddBookBtn">
+                                <span>Clear Fields</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Catalog Search & Filter Controls -->
+                <div class="card search-card">
+                    <div class="search-flex-bar">
+                        <div class="search-input-wrap">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="bookSearchInput" placeholder="Search by Book ID or Title keyword..." autocomplete="off">
+                        </div>
+                        <div class="search-buttons-group">
+                            <button type="button" class="btn btn-primary" id="bookSearchBtn">
+                                <span>Search</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="bookShowAllBtn">
+                                <span>Show All Books</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Books Table Card -->
+                <div class="card table-card">
+                    <div class="card-header table-header-flex">
+                        <div>
+                            <h3 class="card-title">Book Collection Records</h3>
+                            <span class="catalog-count-pill" id="catalogCountPill">0 Books</span>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="booksEmptyState" class="empty-state hidden">
+                        <div class="empty-icon">📭</div>
+                        <h4 class="empty-title">No Books Found</h4>
+                        <p class="empty-desc" id="booksEmptyMessage">There are no books matching your search. Click "Show All Books" or add a new book.</p>
+                    </div>
+
+                    <!-- Table Wrapper -->
+                    <div class="table-responsive" id="booksTableWrapper">
+                        <table class="data-table" id="booksTable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Book ID</th>
+                                    <th scope="col">Title</th>
+                                    <th scope="col">Author</th>
+                                    <th scope="col" class="text-center">Total Copies</th>
+                                    <th scope="col" class="text-center">Available Copies</th>
+                                    <th scope="col" class="text-center">Status</th>
+                                    <th scope="col" class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="booksTableBody">
+                                <!-- Populated dynamically by script.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- SCREEN 3: Issued Books (Active Borrowed Books)               -->
+            <!-- ============================================================= -->
+            <section class="screen-view" id="screen-issued">
+                <header class="page-header header-banner">
+                    <div class="header-text-group">
+                        <h2 class="page-title">Issued Books</h2>
+                        <p class="page-subtitle">Track active borrowed books, borrower details, and expected return dates.</p>
+                    </div>
+                    <div class="page-actions">
+                        <button type="button" class="btn btn-secondary" id="refreshIssuedBtn">
+                            <span>🔄 Refresh Issued List</span>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="card table-card">
+                    <div class="card-header table-header-flex">
+                        <div>
+                            <h3 class="card-title">Active Borrowing Records</h3>
+                            <span class="catalog-count-pill" id="issuedCountPill">0 Active Issues</span>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="issuedEmptyState" class="empty-state hidden">
+                        <div class="empty-icon">📋</div>
+                        <h4 class="empty-title">No Active Book Issues</h4>
+                        <p class="empty-desc">All books are currently returned to the library catalog. Use the Issue &amp; Return screen to issue a book.</p>
+                    </div>
+
+                    <!-- Table Wrapper -->
+                    <div class="table-responsive" id="issuedTableWrapper">
+                        <table class="data-table" id="issuedTable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Issue ID</th>
+                                    <th scope="col">Student ID</th>
+                                    <th scope="col">Student Name</th>
+                                    <th scope="col">Book ID</th>
+                                    <th scope="col">Book Title</th>
+                                    <th scope="col">Issue Date</th>
+                                    <th scope="col">Expected Return</th>
+                                    <th scope="col" class="text-center">Status</th>
+                                    <th scope="col" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="issuedTableBody">
+                                <!-- Populated dynamically by script.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================= -->
+            <!-- SCREEN 4: Student Information                                -->
+            <!-- ============================================================= -->
+            <section class="screen-view" id="screen-students">
+                <header class="page-header header-banner">
+                    <div class="header-text-group">
+                        <h2 class="page-title">Student Information</h2>
+                        <p class="page-subtitle">Registered student members and their active book borrowing counts.</p>
+                    </div>
+                    <div class="page-actions">
+                        <button type="button" class="btn btn-secondary" id="refreshStudentsBtn">
+                            <span>🔄 Refresh Students</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Student Search Bar -->
+                <div class="card search-card">
+                    <div class="search-flex-bar">
+                        <div class="search-input-wrap">
+                            <span class="search-icon">🔍</span>
+                            <input type="text" id="studentSearchInput" placeholder="Search by Student ID or Name..." autocomplete="off">
+                        </div>
+                        <div class="search-buttons-group">
+                            <button type="button" class="btn btn-primary" id="studentSearchBtn">
+                                <span>Search</span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="studentShowAllBtn">
+                                <span>Show All Students</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card table-card">
+                    <div class="card-header table-header-flex">
+                        <div>
+                            <h3 class="card-title">Registered Students</h3>
+                            <span class="catalog-count-pill" id="studentCountPill">0 Students</span>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="studentsEmptyState" class="empty-state hidden">
+                        <div class="empty-icon">👥</div>
+                        <h4 class="empty-title">No Students Registered</h4>
+                        <p class="empty-desc">Students are automatically registered when issuing books. Issue a book to add a student.</p>
+                    </div>
+
+                    <!-- Table Wrapper -->
+                    <div class="table-responsive" id="studentsTableWrapper">
+                        <table class="data-table" id="studentsTable">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Student ID</th>
+                                    <th scope="col">Student Name</th>
+                                    <th scope="col" class="text-center">Currently Issued Books</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <!-- Populated dynamically by script.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal Dialog -->
+    <div class="modal-backdrop hidden" id="confirmModal">
+        <div class="modal-card">
+            <h3 class="modal-title" id="modalTitle">Confirm Action</h3>
+            <p class="modal-message" id="modalMessage">Are you sure you want to perform this action?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="modalCancelBtn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="modalConfirmBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
