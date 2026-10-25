@@ -19,6 +19,11 @@ public class IssueRecord {
     private String actualReturnDate;
     private boolean returned;
 
+    // Late Fee & Payment Management State
+    private boolean lateFeePaid;
+    private int lateFeePaidAmount;
+    private String lateFeePaidDate;
+
     /**
      * Parameterized constructor initializing an active issue record.
      *
@@ -52,6 +57,9 @@ public class IssueRecord {
         this.expectedReturnDate = expectedReturnDate.trim();
         this.actualReturnDate = null;
         this.returned = false;
+        this.lateFeePaid = false;
+        this.lateFeePaidAmount = 0;
+        this.lateFeePaidDate = null;
     }
 
     // --- Getters ---
@@ -84,6 +92,22 @@ public class IssueRecord {
         return returned;
     }
 
+    public boolean isLateFeePaid() {
+        return lateFeePaid;
+    }
+
+    public int getLateFeePaidAmount() {
+        return lateFeePaidAmount;
+    }
+
+    public String getLateFeePaidDate() {
+        return lateFeePaidDate;
+    }
+
+    public String getPaymentStatus() {
+        return lateFeePaid ? "Paid" : "Pending";
+    }
+
     /**
      * Marks this issue record as returned.
      *
@@ -111,13 +135,83 @@ public class IssueRecord {
         if (returned) {
             return false;
         }
+        return calculateOverdueDays() > 0;
+    }
+
+    /**
+     * Calculates overdue days accurately.
+     * - For unreturned books: compares expectedReturnDate with currentDate (defaults to today).
+     * - For returned books: compares expectedReturnDate with actualReturnDate.
+     * - If returned on or before expected return date, or if not yet past due date: returns 0.
+     * - Never allows negative overdue days.
+     *
+     * @return Number of overdue days (>= 0).
+     */
+    public int calculateOverdueDays() {
+        return calculateOverdueDays(LocalDate.now());
+    }
+
+    /**
+     * Calculates overdue days against a specified reference date.
+     *
+     * @param currentDate Reference date for unreturned books.
+     * @return Number of overdue days (>= 0).
+     */
+    public int calculateOverdueDays(LocalDate currentDate) {
         try {
-            LocalDate due = LocalDate.parse(expectedReturnDate);
-            LocalDate today = LocalDate.now();
-            return today.isAfter(due);
+            LocalDate expected = LocalDate.parse(expectedReturnDate);
+            LocalDate compareDate;
+            if (returned && actualReturnDate != null && !actualReturnDate.trim().isEmpty()) {
+                compareDate = LocalDate.parse(actualReturnDate);
+            } else {
+                compareDate = (currentDate != null) ? currentDate : LocalDate.now();
+            }
+
+            if (compareDate.isAfter(expected)) {
+                long days = java.time.temporal.ChronoUnit.DAYS.between(expected, compareDate);
+                return (int) Math.max(0, days);
+            }
+            return 0;
         } catch (Exception e) {
-            return false;
+            return 0;
         }
+    }
+
+    /**
+     * Calculates late fee using the specified daily rate (Late Fee = Overdue Days × rate).
+     * Never allows negative fee.
+     *
+     * @param dailyRate Fee charged per overdue day (defaults to 5).
+     * @return Calculated fee amount in rupees (>= 0).
+     */
+    public int calculateLateFee(int dailyRate) {
+        int days = calculateOverdueDays();
+        if (days <= 0 || dailyRate <= 0) {
+            return 0;
+        }
+        return days * dailyRate;
+    }
+
+    /**
+     * Marks this record's late fee as paid.
+     *
+     * @param amount   Amount paid in rupees.
+     * @param paidDate Date when payment was collected (defaults to today if null).
+     * @throws IllegalStateException    if fee has already been marked as paid.
+     * @throws IllegalArgumentException if amount is negative.
+     */
+    public void markLateFeePaid(int amount, String paidDate) {
+        if (this.lateFeePaid) {
+            throw new IllegalStateException("Late fee for Issue ID '" + issueId + "' has already been marked as paid.");
+        }
+        if (amount < 0) {
+            throw new IllegalArgumentException("Paid amount cannot be negative.");
+        }
+        this.lateFeePaid = true;
+        this.lateFeePaidAmount = amount;
+        this.lateFeePaidDate = (paidDate == null || paidDate.trim().isEmpty())
+                ? LocalDate.now().toString()
+                : paidDate.trim();
     }
 
     /**
@@ -136,12 +230,23 @@ public class IssueRecord {
     }
 
     /**
-     * Converts this IssueRecord to a JSON object string.
-     * Uses object references to pull student and book metadata dynamically.
+     * Converts this IssueRecord to a JSON object string with default ₹5/day rate.
      *
      * @return JSON string representation.
      */
     public String toJson() {
+        return toJson(5);
+    }
+
+    /**
+     * Converts this IssueRecord to a JSON object string using specified daily late fee rate.
+     *
+     * @param dailyRate Late fee charged per overdue day.
+     * @return JSON string representation.
+     */
+    public String toJson(int dailyRate) {
+        int overdueDays = calculateOverdueDays();
+        int effectiveFee = lateFeePaid ? lateFeePaidAmount : calculateLateFee(dailyRate);
         return "{"
                 + "\"issueId\":\"" + escapeJson(issueId) + "\","
                 + "\"studentId\":\"" + escapeJson(student.getId()) + "\","
@@ -152,7 +257,12 @@ public class IssueRecord {
                 + "\"expectedReturnDate\":\"" + escapeJson(expectedReturnDate) + "\","
                 + "\"actualReturnDate\":" + (actualReturnDate == null ? "null" : "\"" + escapeJson(actualReturnDate) + "\"") + ","
                 + "\"returned\":" + returned + ","
-                + "\"status\":\"" + getStatus() + "\""
+                + "\"status\":\"" + getStatus() + "\","
+                + "\"overdueDays\":" + overdueDays + ","
+                + "\"lateFee\":" + effectiveFee + ","
+                + "\"paidAmount\":" + lateFeePaidAmount + ","
+                + "\"paymentStatus\":\"" + getPaymentStatus() + "\","
+                + "\"paymentDate\":" + (lateFeePaidDate == null ? "null" : "\"" + escapeJson(lateFeePaidDate) + "\"")
                 + "}";
     }
 

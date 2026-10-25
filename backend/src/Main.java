@@ -133,15 +133,28 @@ public class Main {
             library.getOrCreateStudent("S-202", "Rahul Verma");
             library.getOrCreateStudent("S-203", "Ananya Iyer");
 
-            // Seed an active issue for immediate demonstration
+            // Seed active on-time issue (S-201, Book 101 - Due in 7 days, No fine)
             LocalDate today = LocalDate.now();
             String issueDate = today.minusDays(3).toString();
             String expectedReturnDate = today.plusDays(7).toString();
             library.issueBook("S-201", "Priya Sharma", "101", issueDate, expectedReturnDate);
 
+            // Seed active overdue issue (S-202, Book 102 - 5 days overdue, ₹25 pending fine)
+            String overdueIssueDate = today.minusDays(15).toString();
+            String overdueExpectedDate = today.minusDays(5).toString();
+            library.issueBook("S-202", "Rahul Verma", "102", overdueIssueDate, overdueExpectedDate);
+
+            // Seed returned-late issue with settled payment (S-203, Book 103 - 6 days overdue, ₹30 paid fine)
+            String returnedIssueDate = today.minusDays(20).toString();
+            String returnedExpectedDate = today.minusDays(10).toString();
+            String actualReturnDate = today.minusDays(4).toString();
+            IssueRecord settledRecord = library.issueBook("S-203", "Ananya Iyer", "103", returnedIssueDate, returnedExpectedDate);
+            library.returnBookByIssueId(settledRecord.getIssueId(), actualReturnDate);
+            settledRecord.markLateFeePaid(30, actualReturnDate);
+
             System.out.println("[Backend] Pre-loaded " + library.getCount() + " books, "
                     + library.getStudentCount() + " students, and "
-                    + library.getIssueCount() + " active issue into in-memory array storage.");
+                    + library.getIssueCount() + " issues (including active overdue & settled late fees) into in-memory storage.");
         } catch (Exception e) {
             System.err.println("[Backend] Warning during sample data population: " + e.getMessage());
         }

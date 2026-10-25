@@ -15,6 +15,8 @@ const API_BASE = "";
 let currentScreen = "dashboard";
 let pendingModalAction = null;
 let alertTimeout = null;
+let currentLateFeeFilter = "all";
+let allLateFeeRecords = [];
 
 // ============================================================================
 // Initialization
@@ -126,6 +128,8 @@ function switchScreen(screenName) {
         loadAllBooks();
     } else if (screenName === "issued") {
         loadIssuedBooks();
+    } else if (screenName === "latefees") {
+        loadLateFees();
     } else if (screenName === "students") {
         loadStudents();
     }
@@ -250,6 +254,53 @@ function setupEventListeners() {
             loadStudents();
             showAlert("Displaying all registered students.", "info");
         });
+    }
+
+    // Screen: Late Fees
+    const refreshLateFeesBtn = document.getElementById("refreshLateFeesBtn");
+    if (refreshLateFeesBtn) {
+        refreshLateFeesBtn.addEventListener("click", () => {
+            loadLateFees();
+            showAlert("Late fee records refreshed.", "info");
+        });
+    }
+
+    const lateFeeSearchBtn = document.getElementById("lateFeeSearchBtn");
+    const lateFeeSearchInput = document.getElementById("lateFeeSearchInput");
+    const lateFeeResetBtn = document.getElementById("lateFeeResetBtn");
+
+    if (lateFeeSearchBtn) {
+        lateFeeSearchBtn.addEventListener("click", handleSearchLateFees);
+    }
+    if (lateFeeSearchInput) {
+        lateFeeSearchInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                handleSearchLateFees();
+            }
+        });
+    }
+    if (lateFeeResetBtn) {
+        lateFeeResetBtn.addEventListener("click", () => {
+            if (lateFeeSearchInput) lateFeeSearchInput.value = "";
+            setLateFeeFilter("all");
+            loadLateFees();
+            showAlert("Displaying all late fee records.", "info");
+        });
+    }
+
+    const filterAllBtn = document.getElementById("filterLateFeeAll");
+    const filterPendingBtn = document.getElementById("filterLateFeePending");
+    const filterPaidBtn = document.getElementById("filterLateFeePaid");
+
+    if (filterAllBtn) {
+        filterAllBtn.addEventListener("click", () => setLateFeeFilter("all"));
+    }
+    if (filterPendingBtn) {
+        filterPendingBtn.addEventListener("click", () => setLateFeeFilter("pending"));
+    }
+    if (filterPaidBtn) {
+        filterPaidBtn.addEventListener("click", () => setLateFeeFilter("paid"));
     }
 
     // Modal Confirmation Handlers
@@ -406,6 +457,9 @@ async function handleReturnBookSubmit(e) {
             document.getElementById("returnBookForm").reset();
             initDatePickers();
             loadDashboard();
+            if (currentScreen === "latefees") {
+                loadLateFees();
+            }
         } else {
             showAlert(result.message || "Failed to return book.", "error");
         }
@@ -701,6 +755,9 @@ window.promptDirectReturn = function(issueId, bookTitle, studentName) {
                     showAlert(result.message || "Book returned successfully!", "success");
                     loadIssuedBooks();
                     loadDashboard();
+                    if (currentScreen === "latefees") {
+                        loadLateFees();
+                    }
                 } else {
                     showAlert(result.message || "Failed to return book.", "error");
                 }
@@ -796,6 +853,191 @@ async function handleSearchStudents() {
         showAlert("Network error during student search.", "error");
     }
 }
+
+// ============================================================================
+// Screen: Late Fees Controllers
+// ============================================================================
+
+async function loadLateFees() {
+    try {
+        const response = await fetch(`${API_BASE}/api/latefees`);
+        if (!response.ok) {
+            throw new Error(`Server returned HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+        if (result.success) {
+            // Update summary metric cards
+            const overdueElem = document.getElementById("statOverdueBooks");
+            const studentsElem = document.getElementById("statStudentsPendingFines");
+            const outstandingElem = document.getElementById("statOutstandingFees");
+            const collectedElem = document.getElementById("statCollectedFees");
+
+            if (overdueElem) overdueElem.textContent = result.totalOverdueBooks !== undefined ? result.totalOverdueBooks : 0;
+            if (studentsElem) studentsElem.textContent = result.totalStudentsWithPendingFines !== undefined ? result.totalStudentsWithPendingFines : 0;
+            if (outstandingElem) outstandingElem.textContent = `₹${result.totalOutstandingFees !== undefined ? result.totalOutstandingFees : 0}`;
+            if (collectedElem) collectedElem.textContent = `₹${result.totalCollectedFees !== undefined ? result.totalCollectedFees : 0}`;
+
+            allLateFeeRecords = Array.isArray(result.data) ? result.data : [];
+            filterAndRenderLateFeesTable();
+        } else {
+            allLateFeeRecords = [];
+            filterAndRenderLateFeesTable();
+        }
+    } catch (error) {
+        console.error("Error loading late fee records:", error);
+        showAlert("Failed to retrieve late fee records from Java backend.", "error");
+    }
+}
+
+function setLateFeeFilter(filter) {
+    currentLateFeeFilter = filter;
+
+    const filterAllBtn = document.getElementById("filterLateFeeAll");
+    const filterPendingBtn = document.getElementById("filterLateFeePending");
+    const filterPaidBtn = document.getElementById("filterLateFeePaid");
+
+    if (filterAllBtn) filterAllBtn.classList.toggle("active", filter === "all");
+    if (filterPendingBtn) filterPendingBtn.classList.toggle("active", filter === "pending");
+    if (filterPaidBtn) filterPaidBtn.classList.toggle("active", filter === "paid");
+
+    filterAndRenderLateFeesTable();
+}
+
+function handleSearchLateFees() {
+    filterAndRenderLateFeesTable();
+    const searchInput = document.getElementById("lateFeeSearchInput");
+    const query = searchInput ? searchInput.value.trim() : "";
+    if (query) {
+        showAlert(`Filtered late fee records matching "${query}".`, "info");
+    }
+}
+
+function filterAndRenderLateFeesTable() {
+    const tableBody = document.getElementById("lateFeeTableBody");
+    const tableWrapper = document.getElementById("lateFeeTableWrapper");
+    const emptyState = document.getElementById("lateFeeEmptyState");
+    const countPill = document.getElementById("lateFeeCountPill");
+    const searchInput = document.getElementById("lateFeeSearchInput");
+    const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+
+    if (!tableBody) return;
+    tableBody.innerHTML = "";
+
+    // Apply Status Filter and Search Query
+    const filtered = allLateFeeRecords.filter(rec => {
+        // Status filter: pending, paid, all
+        if (currentLateFeeFilter === "pending" && rec.paymentStatus !== "Pending") {
+            return false;
+        }
+        if (currentLateFeeFilter === "paid" && rec.paymentStatus !== "Paid") {
+            return false;
+        }
+
+        // Search query: student name, student ID, book name, book ID
+        if (query) {
+            const sName = (rec.studentName || "").toLowerCase();
+            const sId = (rec.studentId || "").toLowerCase();
+            const bTitle = (rec.bookTitle || "").toLowerCase();
+            const bId = (rec.bookId || "").toLowerCase();
+            const iId = (rec.issueId || "").toLowerCase();
+            return sName.includes(query) || sId.includes(query) || bTitle.includes(query) || bId.includes(query) || iId.includes(query);
+        }
+
+        return true;
+    });
+
+    if (countPill) {
+        countPill.textContent = `${filtered.length} Record${filtered.length === 1 ? "" : "s"}`;
+    }
+
+    if (filtered.length === 0) {
+        if (tableWrapper) tableWrapper.style.display = "none";
+        if (emptyState) {
+            emptyState.classList.remove("hidden");
+            const emptyDesc = document.getElementById("lateFeeEmptyMessage");
+            if (emptyDesc) {
+                if (query) {
+                    emptyDesc.textContent = `No late fee records match "${escapeHtml(query)}". Click "Show All" to restore records.`;
+                } else if (currentLateFeeFilter === "pending") {
+                    emptyDesc.textContent = "There are no pending late fees! All borrower accounts are clear.";
+                } else if (currentLateFeeFilter === "paid") {
+                    emptyDesc.textContent = "No paid late fee history found.";
+                } else {
+                    emptyDesc.textContent = "There are no overdue books or pending late fees. All books are returned or on schedule!";
+                }
+            }
+        }
+        return;
+    }
+
+    if (tableWrapper) tableWrapper.style.display = "block";
+    if (emptyState) emptyState.classList.add("hidden");
+
+    filtered.forEach(rec => {
+        const tr = document.createElement("tr");
+
+        const isPaid = rec.paymentStatus === "Paid";
+        const statusBadge = isPaid
+            ? `<span class="badge badge-success">✓ Paid</span>`
+            : `<span class="badge badge-danger">⚠️ Pending</span>`;
+
+        const actualReturnDisplay = rec.actualReturnDate
+            ? `<span class="id-tag">${escapeHtml(rec.actualReturnDate)}</span>`
+            : `<span style="color:var(--text-muted);font-style:italic;">Not Returned</span>`;
+
+        const actionButton = isPaid
+            ? `<button type="button" class="btn btn-secondary btn-sm" disabled style="opacity:0.6;cursor:not-allowed;" title="Payment has already been collected">
+                   <span>Settled</span>
+               </button>`
+            : `<button type="button" class="btn btn-primary btn-sm" onclick="promptPayLateFee('${escapeJsString(rec.issueId)}', '${escapeJsString(rec.studentName)}', '${escapeJsString(rec.bookTitle)}', ${rec.lateFee})">
+                   <span>💳 Pay Fee</span>
+               </button>`;
+
+        tr.innerHTML = `
+            <td class="col-student-id"><span class="id-tag">${escapeHtml(rec.studentId)}</span></td>
+            <td class="col-student-name"><strong>${escapeHtml(rec.studentName)}</strong></td>
+            <td class="col-book-id"><span class="id-tag">${escapeHtml(rec.bookId)}</span></td>
+            <td class="col-book-title">${escapeHtml(rec.bookTitle)}</td>
+            <td class="col-date">${escapeHtml(rec.issueDate)}</td>
+            <td class="col-date">${escapeHtml(rec.expectedReturnDate)}</td>
+            <td class="col-date">${actualReturnDisplay}</td>
+            <td class="col-overdue text-center"><span class="overdue-days-pill">${rec.overdueDays} day${rec.overdueDays === 1 ? "" : "s"}</span></td>
+            <td class="col-fee text-center"><span class="fee-amount">₹${rec.lateFee}</span></td>
+            <td class="col-status text-center">${statusBadge}</td>
+            <td class="col-action text-center">${actionButton}</td>
+        `;
+        tableBody.appendChild(tr);
+    });
+}
+
+window.promptPayLateFee = function(issueId, studentName, bookTitle, feeAmount) {
+    showModal(
+        "Collect Late Fee Payment",
+        `Confirm payment collection of ₹${feeAmount} from ${studentName} for "${bookTitle}" (Issue ID: ${issueId})?\n\nThis will record the payment status as Paid, increment collected fines, and clear outstanding dues for this record.`,
+        async () => {
+            try {
+                const response = await fetch(`${API_BASE}/api/latefees/pay`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ issueId: issueId })
+                });
+
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    showAlert(result.message || `Late fee of ₹${feeAmount} marked as Paid!`, "success");
+                    loadLateFees();
+                    loadDashboard();
+                } else {
+                    showAlert(result.message || "Failed to process payment.", "error");
+                }
+            } catch (error) {
+                console.error("Error processing payment:", error);
+                showAlert("Network error connecting to Java server.", "error");
+            }
+        }
+    );
+};
 
 // ============================================================================
 // Modal Dialog Utility

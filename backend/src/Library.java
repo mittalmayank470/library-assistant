@@ -16,6 +16,7 @@ public class Library {
     public static final int DEFAULT_BOOK_CAPACITY = 100;
     public static final int DEFAULT_STUDENT_CAPACITY = 100;
     public static final int DEFAULT_ISSUE_CAPACITY = 200;
+    public static final int DEFAULT_LATE_FEE_PER_DAY = 5;
 
     // Private array-based storage - Encapsulation
     private final Book[] books;
@@ -29,6 +30,9 @@ public class Library {
     private final IssueRecord[] issues;
     private final int issueCapacity;
     private int issueCount;
+
+    // Configurable daily late fee rate
+    private int lateFeePerDay = DEFAULT_LATE_FEE_PER_DAY;
 
     /**
      * Default constructor using standard default capacities.
@@ -622,5 +626,216 @@ public class Library {
             }
         }
         return activeIssues;
+    }
+
+    // =========================================================================
+    // Late Fee Management Operations
+    // =========================================================================
+
+    public synchronized int getLateFeePerDay() {
+        return lateFeePerDay;
+    }
+
+    public synchronized void setLateFeePerDay(int rate) {
+        if (rate < 0) {
+            throw new IllegalArgumentException("Late fee rate cannot be negative.");
+        }
+        this.lateFeePerDay = rate;
+    }
+
+    /**
+     * Finds an issue record by unique Issue ID.
+     *
+     * @param issueId Unique issue identifier (e.g. "ISS-1001").
+     * @return Matching IssueRecord or null.
+     */
+    public synchronized IssueRecord findIssueById(String issueId) {
+        if (issueId == null || issueId.trim().isEmpty()) {
+            return null;
+        }
+        String cleanId = issueId.trim();
+        for (int i = 0; i < issueCount; i++) {
+            if (issues[i].getIssueId().equalsIgnoreCase(cleanId)) {
+                return issues[i];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Retrieves all applicable late fee records (books that are currently overdue
+     * or have an outstanding/paid late fee).
+     *
+     * @return Array of matching IssueRecords.
+     */
+    public synchronized IssueRecord[] getLateFeeRecords() {
+        return getLateFeeRecords(null, null);
+    }
+
+    /**
+     * Retrieves filtered and searched late fee records.
+     * ZERO collections: 2-pass array allocation.
+     *
+     * @param searchQuery  Optional search text matching student ID, student name, book ID, or title.
+     * @param statusFilter Optional filter: "all", "pending", or "paid".
+     * @return Array of matching IssueRecords.
+     */
+    public synchronized IssueRecord[] getLateFeeRecords(String searchQuery, String statusFilter) {
+        String q = (searchQuery == null) ? "" : searchQuery.trim().toLowerCase();
+        String filter = (statusFilter == null) ? "all" : statusFilter.trim().toLowerCase();
+
+        // Pass 1: Count matching records
+        int matchCount = 0;
+        for (int i = 0; i < issueCount; i++) {
+            IssueRecord rec = issues[i];
+            if (isLateFeeApplicable(rec) && matchesLateFeeFilter(rec, filter) && matchesLateFeeSearch(rec, q)) {
+                matchCount++;
+            }
+        }
+
+        // Pass 2: Populate result array
+        IssueRecord[] result = new IssueRecord[matchCount];
+        int destIndex = 0;
+        for (int i = 0; i < issueCount; i++) {
+            IssueRecord rec = issues[i];
+            if (isLateFeeApplicable(rec) && matchesLateFeeFilter(rec, filter) && matchesLateFeeSearch(rec, q)) {
+                result[destIndex++] = rec;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Checks if an issue record is applicable for late fee tracking:
+     * Overdue days > 0 OR late fee has been paid/collected.
+     */
+    public boolean isLateFeeApplicable(IssueRecord rec) {
+        if (rec == null) return false;
+        return rec.calculateOverdueDays() > 0 || rec.isLateFeePaid() || rec.getLateFeePaidAmount() > 0;
+    }
+
+    private boolean matchesLateFeeFilter(IssueRecord rec, String filter) {
+        if (filter == null || filter.isEmpty() || "all".equals(filter)) {
+            return true;
+        }
+        if ("pending".equals(filter)) {
+            return !rec.isLateFeePaid() && rec.calculateOverdueDays() > 0;
+        }
+        if ("paid".equals(filter)) {
+            return rec.isLateFeePaid();
+        }
+        return true;
+    }
+
+    private boolean matchesLateFeeSearch(IssueRecord rec, String query) {
+        if (query == null || query.isEmpty()) {
+            return true;
+        }
+        return rec.getStudent().getId().toLowerCase().contains(query)
+                || rec.getStudent().getName().toLowerCase().contains(query)
+                || rec.getBook().getId().toLowerCase().contains(query)
+                || rec.getBook().getTitle().toLowerCase().contains(query)
+                || rec.getIssueId().toLowerCase().contains(query);
+    }
+
+    /**
+     * Marks the late fee for an issue record as paid.
+     * Prevents duplicate payments and validates that fee is outstanding.
+     * Does not alter the book's issue or return status.
+     *
+     * @param issueId Unique issue ID.
+     * @return Updated IssueRecord.
+     */
+    public synchronized IssueRecord payLateFee(String issueId) {
+        if (issueId == null || issueId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Issue ID is required to mark late fee as paid.");
+        }
+        IssueRecord target = findIssueById(issueId.trim());
+        if (target == null) {
+            throw new IllegalArgumentException("Issue record with ID '" + issueId.trim() + "' not found.");
+        }
+
+        if (target.isLateFeePaid()) {
+            throw new IllegalStateException("Late fee for Issue ID '" + issueId.trim() + "' has already been marked as paid.");
+        }
+
+        int overdueDays = target.calculateOverdueDays();
+        if (overdueDays <= 0) {
+            throw new IllegalStateException("Book for Issue ID '" + issueId.trim() + "' is not overdue and has no outstanding late fee.");
+        }
+
+        int feeToPay = target.calculateLateFee(lateFeePerDay);
+        target.markLateFeePaid(feeToPay, LocalDate.now().toString());
+        return target;
+    }
+
+    // =========================================================================
+    // Late Fee Summary Metrics
+    // =========================================================================
+
+    /**
+     * Total books currently overdue (active unreturned issues past due date).
+     */
+    public synchronized int getTotalOverdueBooks() {
+        int count = 0;
+        for (int i = 0; i < issueCount; i++) {
+            if (!issues[i].isReturned() && issues[i].calculateOverdueDays() > 0) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Total unique students with pending late fees (handles multiple books per student).
+     */
+    public synchronized int getTotalStudentsWithPendingFines() {
+        String[] uniqueIds = new String[issueCount];
+        int uniqueCount = 0;
+        for (int i = 0; i < issueCount; i++) {
+            IssueRecord rec = issues[i];
+            if (!rec.isLateFeePaid() && rec.calculateOverdueDays() > 0) {
+                String sid = rec.getStudent().getId();
+                boolean exists = false;
+                for (int j = 0; j < uniqueCount; j++) {
+                    if (uniqueIds[j].equalsIgnoreCase(sid)) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    uniqueIds[uniqueCount++] = sid;
+                }
+            }
+        }
+        return uniqueCount;
+    }
+
+    /**
+     * Total outstanding late fees in rupees across all pending overdue records.
+     */
+    public synchronized int getTotalOutstandingLateFees() {
+        int sum = 0;
+        for (int i = 0; i < issueCount; i++) {
+            IssueRecord rec = issues[i];
+            if (!rec.isLateFeePaid() && rec.calculateOverdueDays() > 0) {
+                sum += rec.calculateLateFee(lateFeePerDay);
+            }
+        }
+        return sum;
+    }
+
+    /**
+     * Total collected late fees in rupees across all settled/paid records.
+     */
+    public synchronized int getTotalCollectedLateFees() {
+        int sum = 0;
+        for (int i = 0; i < issueCount; i++) {
+            IssueRecord rec = issues[i];
+            if (rec.isLateFeePaid()) {
+                sum += rec.getLateFeePaidAmount();
+            }
+        }
+        return sum;
     }
 }

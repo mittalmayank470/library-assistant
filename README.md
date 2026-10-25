@@ -52,7 +52,25 @@ Designed specifically for an academic college presentation and viva examination,
   - `Overdue` (active issue, current date is past due date)
 - **Direct Return Action:** "Return" button on each active row to check in the book directly with one click.
 
-### Screen 4: Student Information
+### Screen 4: Late Fees (Late Fee Management)
+- Real-time tracking of overdue book loans and student penalty fee calculations.
+- **Summary Metrics Cards:**
+  - Total Overdue Books (active issues exceeding due date)
+  - Total Students with Pending Fines (unique borrowers with outstanding dues)
+  - Total Outstanding Late Fees (sum of unpaid fines in ₹)
+  - Total Collected Late Fees (sum of settled fines in ₹)
+- **Automatic Late Fee Calculation:**
+  - Default rate: ₹5 per overdue day (`Late Fee = Overdue Days × ₹5`).
+  - Active unreturned books compare expected return date with current date.
+  - Returned books compare expected return date with actual return date.
+  - Never charges fees for on-time or early returns.
+- **Late Fees Table & Actions:**
+  - Complete history: Student ID, Student Name, Book ID, Book Name, Issue Date, Expected Return Date, Actual Return Date, Overdue Days, Late Fee, Payment Status.
+  - Interactive search bar (search by student name, student ID, book title, book ID).
+  - Status filters (`All Records`, `Pending`, `Paid`).
+  - Action button to mark pending late fee as paid with instant balance reconciliation.
+
+### Screen 5: Student Information
 - Table of all students registered through the borrowing workflow.
 - Shows Student ID, Student Name, and the live count of Currently Issued Books.
 - Search field to search students by ID or name substring.
@@ -170,6 +188,8 @@ The frontend and backend communicate exclusively via standard asynchronous HTTP 
 | `POST` | `/api/returns` | Returns a book by Student ID & Book ID or by Issue ID |
 | `GET` | `/api/students` | Retrieves all students with active issue counts |
 | `GET` | `/api/students/search?query=...` | Searches students by ID or name |
+| `GET` | `/api/latefees` | Retrieves late fee records with summary metrics |
+| `POST` | `/api/latefees/pay` | Marks a pending late fee as paid |
 
 ---
 

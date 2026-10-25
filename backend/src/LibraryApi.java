@@ -56,6 +56,8 @@ public class LibraryApi implements HttpHandler {
                 handleReturnsRoute(exchange, method, path);
             } else if (path.startsWith("/api/students")) {
                 handleStudentsRoute(exchange, method, path);
+            } else if (path.startsWith("/api/latefees")) {
+                handleLateFeesRoute(exchange, method, path);
             } else {
                 handleStaticFileRoute(exchange, path);
             }
@@ -397,9 +399,18 @@ public class LibraryApi implements HttpHandler {
                 return;
             }
 
+            int overdueDays = returnedRecord.calculateOverdueDays();
+            String feeNotice = "";
+            if (overdueDays > 0) {
+                int fee = returnedRecord.calculateLateFee(library.getLateFeePerDay());
+                feeNotice = " Overdue by " + overdueDays + " day" + (overdueDays == 1 ? "" : "s")
+                        + ". Late fee of ₹" + fee + " recorded.";
+            }
+
             sendJsonResponse(exchange, 200, "{\"success\":true,\"message\":\"Book '"
                     + escapeJson(returnedRecord.getBook().getTitle()) + "' successfully returned by "
-                    + escapeJson(returnedRecord.getStudent().getName()) + "!\",\"data\":" + returnedRecord.toJson() + "}");
+                    + escapeJson(returnedRecord.getStudent().getName()) + "!" + feeNotice + "\",\"data\":"
+                    + returnedRecord.toJson(library.getLateFeePerDay()) + "}");
         } catch (IllegalArgumentException ex) {
             sendJsonResponse(exchange, 404, "{\"success\":false,\"message\":\"" + escapeJson(ex.getMessage()) + "\"}");
         } catch (IllegalStateException ex) {
@@ -452,6 +463,94 @@ public class LibraryApi implements HttpHandler {
         }
         sb.append("]}");
         return sb.toString();
+    }
+
+    // =========================================================================
+    // Late Fees API Routes
+    // =========================================================================
+
+    private void handleLateFeesRoute(HttpExchange exchange, String method, String path) throws IOException {
+        if (path.equals("/api/latefees") || path.equals("/api/latefees/")) {
+            if ("GET".equals(method)) {
+                handleGetLateFees(exchange);
+            } else {
+                sendJsonResponse(exchange, 405, "{\"success\":false,\"message\":\"Method Not Allowed\"}");
+            }
+            return;
+        }
+
+        if (path.equals("/api/latefees/pay") || path.equals("/api/latefees/pay/")) {
+            if ("POST".equals(method)) {
+                handlePayLateFee(exchange);
+            } else {
+                sendJsonResponse(exchange, 405, "{\"success\":false,\"message\":\"Method Not Allowed\"}");
+            }
+            return;
+        }
+
+        sendJsonResponse(exchange, 404, "{\"success\":false,\"message\":\"Late fees endpoint not found\"}");
+    }
+
+    private void handleGetLateFees(HttpExchange exchange) throws IOException {
+        String query = exchange.getRequestURI().getQuery();
+        String searchQuery = extractQueryParam(query, "search");
+        String statusFilter = extractQueryParam(query, "status");
+
+        IssueRecord[] records = library.getLateFeeRecords(searchQuery, statusFilter);
+        int totalOverdueBooks = library.getTotalOverdueBooks();
+        int totalStudentsWithPendingFines = library.getTotalStudentsWithPendingFines();
+        int totalOutstandingFees = library.getTotalOutstandingLateFees();
+        int totalCollectedFees = library.getTotalCollectedLateFees();
+        int rate = library.getLateFeePerDay();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("[");
+        for (int i = 0; i < records.length; i++) {
+            sb.append(records[i].toJson(rate));
+            if (i < records.length - 1) {
+                sb.append(",");
+            }
+        }
+        sb.append("]");
+
+        String response = "{"
+                + "\"success\":true,"
+                + "\"count\":" + records.length + ","
+                + "\"totalOverdueBooks\":" + totalOverdueBooks + ","
+                + "\"totalStudentsWithPendingFines\":" + totalStudentsWithPendingFines + ","
+                + "\"totalOutstandingFees\":" + totalOutstandingFees + ","
+                + "\"totalCollectedFees\":" + totalCollectedFees + ","
+                + "\"lateFeePerDay\":" + rate + ","
+                + "\"data\":" + sb.toString()
+                + "}";
+        sendJsonResponse(exchange, 200, response);
+    }
+
+    private void handlePayLateFee(HttpExchange exchange) throws IOException {
+        String body = readRequestBody(exchange);
+        if (body.isEmpty()) {
+            sendJsonResponse(exchange, 400, "{\"success\":false,\"message\":\"Request body cannot be empty.\"}");
+            return;
+        }
+
+        String issueId = extractJsonString(body, "issueId");
+        if (issueId == null || issueId.trim().isEmpty()) {
+            sendJsonResponse(exchange, 400, "{\"success\":false,\"message\":\"Issue ID is required.\"}");
+            return;
+        }
+
+        try {
+            IssueRecord record = library.payLateFee(issueId.trim());
+            int rate = library.getLateFeePerDay();
+            sendJsonResponse(exchange, 200, "{\"success\":true,\"message\":\"Late fee of ₹"
+                    + record.getLateFeePaidAmount() + " for " + escapeJson(record.getStudent().getName())
+                    + " (Issue: " + escapeJson(record.getIssueId()) + ") successfully marked as Paid.\",\"data\":"
+                    + record.toJson(rate) + "}");
+        } catch (IllegalArgumentException ex) {
+            sendJsonResponse(exchange, 404, "{\"success\":false,\"message\":\"" + escapeJson(ex.getMessage()) + "\"}");
+        } catch (IllegalStateException ex) {
+            sendJsonResponse(exchange, 400, "{\"success\":false,\"message\":\"" + escapeJson(ex.getMessage()) + "\"}");
+        }
     }
 
     // =========================================================================
